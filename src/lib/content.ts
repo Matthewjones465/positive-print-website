@@ -120,7 +120,7 @@ export async function getSiteSettings(): Promise<SiteSettings> {
       phone: data.phone || FALLBACK_SETTINGS.phone,
       email: data.email || FALLBACK_SETTINGS.email,
       studioAddress: data.studioAddress || FALLBACK_SETTINGS.studioAddress,
-      instagramHandle: data.instagramHandle || FALLBACK_SETTINGS.instagramHandle,
+      instagramHandle: FALLBACK_SETTINGS.instagramHandle, // pinned in code: Sanity still held the old handle
     };
   } catch {
     return FALLBACK_SETTINGS;
