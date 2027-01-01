@@ -3,11 +3,12 @@
 import { useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LOGO_EXTENSIONS, formatEnquiry, logoProblem, parseEnquiry, type Enquiry } from "@/lib/enquiry";
-import { clearQuote, useQuote } from "@/lib/quote-list";
+import { asksForPlace, formatEnquiry, parseEnquiry, type Enquiry } from "@/lib/enquiry";
+import { clearQuote, useLogoFile, useQuote } from "@/lib/quote-list";
 import { whatsappLink } from "@/lib/contact-links";
+import LogoFields from "./LogoFields";
 
-type Problem = { field: string; message: string };
+type Problem = { field: string; message: string; code?: string };
 
 export default function EnquiryForm({
   email,
@@ -20,7 +21,8 @@ export default function EnquiryForm({
 }) {
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
-  const { items, answers } = useQuote();
+  const { items, answers, logo } = useQuote();
+  const logoFile = useLogoFile();
   const [problem, setProblem] = useState<Problem | null>(null);
   const [sending, setSending] = useState(false);
   // Set when the site couldn't send: holds the full message, ready to go
@@ -31,7 +33,12 @@ export default function EnquiryForm({
 
   function show(next: Problem) {
     setProblem(next);
-    const el = formRef.current?.elements.namedItem(next.field);
+    const found =
+      next.field === "items"
+        ? document.getElementById(`place-${next.code}`)
+        : formRef.current?.elements.namedItem(next.field);
+    // A group of radio buttons comes back as a list.
+    const el = found instanceof RadioNodeList ? found[0] : found;
     if (el instanceof HTMLElement) el.focus();
   }
 
@@ -46,18 +53,22 @@ export default function EnquiryForm({
       phone: data.get("phone"),
       brief: data.get("brief"),
       ...(answers ?? {}),
+      logo,
       items,
     });
     setUnsent(null);
     setSetupNote(null);
     if (!parsed.ok) return show(parsed);
 
-    const logo = data.get("logo");
     const body = new FormData();
-    if (logo instanceof File && logo.size > 0) {
-      const bad = logoProblem(logo);
-      if (bad) return show({ field: "logo", message: bad });
-      body.set("logo", logo);
+    if (logo.choice === "file") {
+      if (!logoFile) {
+        return show({
+          field: "logo",
+          message: "Please choose your logo file, or pick \"I have one, but not with me\".",
+        });
+      }
+      body.set("logo", logoFile);
     }
     body.set("enquiry", JSON.stringify(parsed.enquiry));
     body.set("pp_extra", String(data.get("pp_extra") ?? ""));
@@ -73,7 +84,7 @@ export default function EnquiryForm({
         return;
       }
       if (result?.code === "invalid" || result?.code === "too_large") {
-        show({ field: result.field ?? "logo", message: result.message });
+        show({ field: result.field ?? "logo", message: result.message, code: result.itemCode });
       } else {
         setUnsent(parsed.enquiry);
         setSetupNote(typeof result?.setupNote === "string" ? result.setupNote : null);
@@ -129,21 +140,21 @@ export default function EnquiryForm({
           {...bad("brief")}
         />
       </div>
-      <div className="field">
-        <label className="f-label" htmlFor="cf-logo">Your logo (optional, up to 3 MB)</label>
-        <input
-          type="file"
-          id="cf-logo"
-          name="logo"
-          accept={LOGO_EXTENSIONS.map((x) => `.${x}`).join(",")}
-          {...bad("logo")}
-        />
-      </div>
+      <LogoFields
+        askPlace={items.length === 0 && asksForPlace(answers?.need ?? "")}
+        problemField={problem?.field}
+        problemId="cf-problem"
+      />
       <div className="form-extra" aria-hidden="true">
         <input type="text" name="pp_extra" tabIndex={-1} autoComplete="off" />
       </div>
 
-      {problem && <p className="form-problem" id="cf-problem" role="alert">{problem.message}</p>}
+      {problem && (
+        <p className="form-problem" id="cf-problem" role="alert">
+          {problem.message}
+          {problem.field === "items" && !onQuotePage && <> <Link href="/quote">Open your list</Link></>}
+        </p>
+      )}
       {message && (
         <div className="form-unsent" role="alert">
           <p>

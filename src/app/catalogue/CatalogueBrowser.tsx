@@ -3,12 +3,15 @@
 import { useMemo, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { addToQuote, useQuote } from "@/lib/quote-list";
+import { priceText } from "@/lib/money";
+import type { Price } from "@/lib/prices";
 
 export type CatalogueItem = {
   code: string;
   name: string;
   category: string;
   image: string | null;
+  price: Price | null;
 };
 
 const PAGE_SIZE = 24;
@@ -108,6 +111,10 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
               <span className="cat-card-category">{item.category || "Promotional"}</span>
               <h3>{item.name}</h3>
               <span className="cat-card-code">{item.code}</span>
+              <p className={`cat-price${item.price ? "" : " is-ask"}`}>
+                {priceText(item.price)}
+                {item.price && <small> each, excl. VAT</small>}
+              </p>
               {quoteCodes.has(item.code) ? (
                 <Link className="cat-add is-added" href="/quote">On your list. View it</Link>
               ) : (

@@ -4,14 +4,22 @@
 // it survives moving between pages and nobody needs an account.
 
 import { useSyncExternalStore } from "react";
-import { BRANDING_OPTIONS, MAX_ITEMS, cleanItem, type EnquiryItem } from "./enquiry";
+import {
+  BRANDING_OPTIONS,
+  MAX_ITEMS,
+  NO_LOGO_DETAILS,
+  cleanItem,
+  cleanLogo,
+  type EnquiryItem,
+  type LogoDetails,
+} from "./enquiry";
 
 export type QuoteItem = EnquiryItem & { image: string | null };
 export type QuoteAnswers = { need: string; size: string; when: string };
-type QuoteState = { items: QuoteItem[]; answers: QuoteAnswers | null };
+type QuoteState = { items: QuoteItem[]; answers: QuoteAnswers | null; logo: LogoDetails };
 
 const KEY = "pp-quote-v1";
-const EMPTY: QuoteState = { items: [], answers: null };
+const EMPTY: QuoteState = { items: [], answers: null, logo: NO_LOGO_DETAILS };
 
 let state: QuoteState | null = null;
 const listeners = new Set<() => void>();
@@ -34,7 +42,7 @@ function read(): QuoteState {
       a && typeof a.need === "string" && typeof a.size === "string" && typeof a.when === "string"
         ? { need: a.need, size: a.size, when: a.when }
         : null;
-    return { items, answers };
+    return { items, answers, logo: cleanLogo(raw.logo) };
   } catch {
     return EMPTY;
   }
@@ -80,12 +88,12 @@ export function addToQuote(item: { code: string; name: string; image: string | n
     ...s,
     items: [
       ...s.items,
-      { code: item.code, name: item.name, image: item.image, qty: null, branding: BRANDING_OPTIONS[0] },
+      { code: item.code, name: item.name, image: item.image, qty: null, branding: BRANDING_OPTIONS[0], place: "" },
     ],
   });
 }
 
-export function changeQuoteItem(code: string, change: Partial<Pick<QuoteItem, "qty" | "branding">>) {
+export function changeQuoteItem(code: string, change: Partial<Pick<QuoteItem, "qty" | "branding" | "place">>) {
   const s = getSnapshot();
   update({ ...s, items: s.items.map((i) => (i.code === code ? { ...i, ...change } : i)) });
 }
@@ -99,6 +107,25 @@ export function setQuoteAnswers(answers: QuoteAnswers | null) {
   update({ ...getSnapshot(), answers });
 }
 
+export function changeLogo(change: Partial<LogoDetails>) {
+  const s = getSnapshot();
+  update({ ...s, logo: { ...s.logo, ...change } });
+}
+
+// The logo file itself is too big for the browser's storage. It is kept in
+// memory, so it follows the visitor from page to page but not past a refresh.
+let logoFile: File | null = null;
+
+export function useLogoFile(): File | null {
+  return useSyncExternalStore(subscribe, () => logoFile, () => null);
+}
+
+export function setLogoFile(file: File | null) {
+  logoFile = file;
+  listeners.forEach((l) => l());
+}
+
 export function clearQuote() {
+  logoFile = null;
   update(EMPTY);
 }

@@ -12,6 +12,7 @@ import { whatsappLink } from "@/lib/contact-links";
 import SiteHeader from "./SiteHeader";
 import WhatsAppIcon from "./WhatsAppIcon";
 import Reveal from "./Reveal";
+import { LEAD_TIME } from "@/lib/terms";
 import EnquiryForm from "./EnquiryForm";
 import ServicePillars from "./ServicePillars";
 import InstagramShowcase from "./InstagramShowcase";
@@ -35,7 +36,7 @@ const FAQ_ITEMS = [
   {
     question: "What's the typical turnaround for a print or apparel run?",
     answer:
-      "Most standard runs (apparel branding, signage, print collateral) are 5–10 working days from approved artwork, depending on quantity and finishing. Rush turnaround is available — just flag it in your brief.",
+      LEAD_TIME,
   },
   {
     question: "Do you handle both design and production?",
@@ -155,7 +156,7 @@ export default async function Home() {
       <section className="section need-section" aria-labelledby="need-title">
         <div className="wrap">
           <h2 className="display" id="need-title">What do you need?</h2>
-          <p>Pick one, answer two quick questions, and we&apos;ll take it from there.</p>
+          <p>Pick one, answer three quick questions, and we&apos;ll take it from there.</p>
           <div className="need-grid">
             {NEEDS.map((n) => (
               <Link className="need-tile" key={n.id} href={`/quote/start?need=${n.id}`}>

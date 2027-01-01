@@ -3,7 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { JOB_SIZES, NEEDS, QUANTITY_SIZES, TIMINGS, findNeed } from "@/lib/needs";
-import { setQuoteAnswers } from "@/lib/quote-list";
+import { logoQuestion, type ProblemField } from "@/lib/enquiry";
+import { setQuoteAnswers, useLogoFile, useQuote } from "@/lib/quote-list";
+import { LEAD_TIME } from "@/lib/terms";
+import LogoFields from "../../LogoFields";
 
 export default function QuoteStart({
   firstNeed,
@@ -16,8 +19,13 @@ export default function QuoteStart({
   const [size, setSize] = useState<string | null>(null);
   const [when, setWhen] = useState<string | null>(null);
 
+  const [logoDone, setLogoDone] = useState(false);
+  const [problem, setProblem] = useState<{ field: ProblemField; message: string } | null>(null);
+  const { logo } = useQuote();
+  const logoFile = useLogoFile();
+
   const need = findNeed(needId);
-  const step = !need ? 1 : !size ? 2 : !when ? 3 : 4;
+  const step = !need ? 1 : !size ? 2 : !when ? 3 : !logoDone ? 4 : 5;
   const sellsByQuantity = Boolean(need?.links.length);
 
   // Move keyboard and screen-reader focus to each new question, but not on
@@ -35,8 +43,21 @@ export default function QuoteStart({
     if (need && size) setQuoteAnswers({ need: need.title, size, when: timing });
   }
 
+  // Where the logo goes is asked per product later, if they pick products.
+  function finishLogo() {
+    const next =
+      logoQuestion(logo, Boolean(need?.onProduct) && !sellsByQuantity) ??
+      (logo.choice === "file" && !logoFile
+        ? { field: "logo" as const, message: "Please choose your logo file, or pick \"I have one, but not with me\"." }
+        : null);
+    setProblem(next);
+    if (!next) setLogoDone(true);
+  }
+
   function back() {
-    if (step === 4) setWhen(null);
+    setProblem(null);
+    if (step === 5) setLogoDone(false);
+    else if (step === 4) setWhen(null);
     else if (step === 3) setSize(null);
     else setNeedId(null);
   }
@@ -50,15 +71,17 @@ export default function QuoteStart({
           : "How big is the job?"
         : step === 3
           ? "When do you need it?"
+          : step === 4
+          ? "Tell us about your logo"
           : sellsByQuantity
             ? "Pick a few products, or just describe it"
             : "We have enough to start";
 
   return (
     <>
-      <p className="start-step">{step < 4 ? `Question ${step} of 3` : "Done"}</p>
+      <p className="start-step">{step < 5 ? `Question ${step} of 4` : "Done"}</p>
       <div className="start-progress" aria-hidden="true">
-        <span style={{ width: `${((step - 1) / 3) * 100}%` }} />
+        <span style={{ width: `${((step - 1) / 4) * 100}%` }} />
       </div>
       <h1 className="display quote-title" ref={heading} tabIndex={-1}>{title}</h1>
 
@@ -89,7 +112,21 @@ export default function QuoteStart({
         </div>
       )}
 
+      {step === 3 && <p className="start-summary start-lead">{LEAD_TIME}</p>}
+
       {step === 4 && need && (
+        <>
+          <LogoFields
+            askPlace={need.onProduct && !sellsByQuantity}
+            problemField={problem?.field}
+            problemId="start-problem"
+          />
+          {problem && <p className="form-problem" id="start-problem" role="alert">{problem.message}</p>}
+          <button type="button" className="btn-primary" onClick={finishLogo}>Continue</button>
+        </>
+      )}
+
+      {step === 5 && need && (
         <>
           <p className="start-summary">{need.title}. {size}. {when}.</p>
           {sellsByQuantity && (

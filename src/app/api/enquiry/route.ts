@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { getSiteSettings } from "@/lib/content";
 import { formatEnquiry, logoProblem, parseEnquiry } from "@/lib/enquiry";
+import { priceText } from "@/lib/money";
+import { priceFor } from "@/lib/prices";
 
 // Sends an enquiry to the studio's inbox through Resend (https://resend.com).
 //
@@ -31,8 +33,8 @@ function tooMany(ip: string): boolean {
   return hits.length > MAX_PER_WINDOW;
 }
 
-function fail(status: number, code: string, message: string, field?: string, setupNote?: string) {
-  return NextResponse.json({ ok: false, code, message, field, setupNote }, { status });
+function fail(status: number, code: string, message: string, field?: string, more?: { setupNote?: string; itemCode?: string }) {
+  return NextResponse.json({ ok: false, code, message, field, ...more }, { status });
 }
 
 // Shown under the form on preview builds only, so a setup mistake can be found
@@ -88,7 +90,7 @@ export async function GET() {
 
 export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
-    return fail(413, "too_large", "That logo file is too big. Please send the request without it.");
+    return fail(413, "too_large", "That logo file is too big. Please pick \"I have one, but not with me\" and send it to us afterwards.");
   }
 
   let form: FormData;
@@ -105,7 +107,7 @@ export async function POST(request: Request) {
   if (String(form.get("pp_extra") ?? "") !== "") return fail(400, "not_sent", NOT_SENT);
 
   const parsed = parseEnquiry(input);
-  if (!parsed.ok) return fail(400, "invalid", parsed.message, parsed.field);
+  if (!parsed.ok) return fail(400, "invalid", parsed.message, parsed.field, { itemCode: parsed.code });
   const { enquiry } = parsed;
 
   const logo = form.get("logo");
@@ -113,6 +115,9 @@ export async function POST(request: Request) {
   if (logoFile) {
     const problem = logoProblem(logoFile);
     if (problem) return fail(400, "invalid", problem, "logo");
+  }
+  if (enquiry.logo.choice === "file" && !logoFile) {
+    return fail(400, "invalid", "Please choose your logo file, or pick \"I have one, but not with me\".", "logo");
   }
 
   const ip = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
@@ -129,7 +134,10 @@ export async function POST(request: Request) {
   const to = (process.env.ENQUIRY_TO_EMAIL || (await getSiteSettings()).email).trim().toLowerCase();
   const from = process.env.ENQUIRY_FROM_EMAIL || "Positive Print website <onboarding@resend.dev>";
   const logoName = logoFile?.name.replace(/[^\w.\- ]+/g, "_").slice(-100);
-  const { subject, text } = formatEnquiry(enquiry, logoName);
+  const { subject, text } = formatEnquiry(enquiry, logoName, (name) => {
+    const price = priceFor(name);
+    return price ? `${priceText(price)} each, excl. VAT, branding, setup and delivery` : "on request";
+  });
 
   try {
     const res = await fetch("https://api.resend.com/emails", {
@@ -156,7 +164,7 @@ export async function POST(request: Request) {
       // Status and Resend's own reason only: never the visitor's details.
       const reason = await res.json().then((b) => b?.message, () => undefined);
       console.error(`Enquiry not sent: Resend answered ${res.status}.`, reason ?? "");
-      return fail(502, "send_failed", NOT_SENT, undefined, setupNote(res.status, reason, to));
+      return fail(502, "send_failed", NOT_SENT, undefined, { setupNote: setupNote(res.status, reason, to) });
     }
   } catch (err) {
     console.error("Enquiry not sent:", err instanceof Error ? err.name : "unknown error");

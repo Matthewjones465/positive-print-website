@@ -9,7 +9,7 @@ import QuoteStart from "./QuoteStart";
 export const metadata: Metadata = {
   title: "Get a quote",
   description:
-    "Three quick questions to start a quote for uniforms, promotional products, signage, print, events or design in Durban and across South Africa.",
+    "Four quick questions to start a quote for uniforms, promotional products, signage, print, events or design in Durban and across South Africa.",
   alternates: { canonical: "/quote/start" },
 };
 

@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { getAmrodCatalogue } from "@/lib/amrod";
+import { priceFor } from "@/lib/prices";
+import { LEAD_TIME, PRICE_TERMS } from "@/lib/terms";
 import SiteHeader from "../SiteHeader";
 import SmallFooter from "../SmallFooter";
 import CatalogueBrowser from "./CatalogueBrowser";
@@ -54,7 +56,10 @@ export default async function CataloguePage() {
               </p>
             </div>
           ) : (
-            <CatalogueBrowser items={items} />
+            <>
+              <p className="cat-terms">{PRICE_TERMS} {LEAD_TIME}</p>
+              <CatalogueBrowser items={items.map((i) => ({ ...i, price: priceFor(i.name) }))} />
+            </>
           )}
         </div>
       </section>
