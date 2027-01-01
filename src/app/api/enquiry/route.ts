@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { getSiteSettings } from "@/lib/content";
 import { formatEnquiry, logoProblem, parseEnquiry } from "@/lib/enquiry";
 import { priceText } from "@/lib/money";
-import { priceFor } from "@/lib/prices";
+import { priceBook } from "@/lib/supplier-prices";
 
 // Sends an enquiry to the studio's inbox through Resend (https://resend.com).
 //
@@ -134,8 +134,9 @@ export async function POST(request: Request) {
   const to = (process.env.ENQUIRY_TO_EMAIL || (await getSiteSettings()).email).trim().toLowerCase();
   const from = process.env.ENQUIRY_FROM_EMAIL || "Positive Print website <onboarding@resend.dev>";
   const logoName = logoFile?.name.replace(/[^\w.\- ]+/g, "_").slice(-100);
+  const priceOf = await priceBook();
   const { subject, text } = formatEnquiry(enquiry, logoName, (name) => {
-    const price = priceFor(name);
+    const price = priceOf(name);
     return price ? `${priceText(price)} each, excl. VAT, branding, setup and delivery` : "on request";
   });
 

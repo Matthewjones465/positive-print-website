@@ -4,6 +4,7 @@ import { unstable_rethrow } from "next/navigation";
 import { getAmrodCatalogue } from "@/lib/amrod";
 import { orderCatalogue } from "@/lib/catalogue-order";
 import { priceFor } from "@/lib/prices";
+import { priceBook } from "@/lib/supplier-prices";
 import { LEAD_TIME, PRICE_TERMS } from "@/lib/terms";
 import SiteHeader from "../SiteHeader";
 import SmallFooter from "../SmallFooter";
@@ -30,6 +31,12 @@ export default async function CataloguePage() {
     console.error("Catalogue not loaded:", e instanceof Error ? e.message : e);
     failed = true;
   }
+
+  const price = failed ? priceFor : await priceBook();
+  const ordered = orderCatalogue(items.map((i) => ({ ...i, price: priceFor(i.name) })))
+    .map(({ code, name, category, image }) => ({ code, name, category, image, price: price(name) }));
+  // Anything without a price, such as the supplier's samples, comes last.
+  const shown = [...ordered.filter((i) => i.price), ...ordered.filter((i) => !i.price)];
 
   return (
     <>
@@ -59,7 +66,7 @@ export default async function CataloguePage() {
           ) : (
             <>
               <p className="cat-terms">{PRICE_TERMS} {LEAD_TIME}</p>
-              <CatalogueBrowser items={orderCatalogue(items.map((i) => ({ ...i, price: priceFor(i.name) })))} />
+              <CatalogueBrowser items={shown} />
             </>
           )}
         </div>

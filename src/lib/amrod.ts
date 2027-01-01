@@ -133,6 +133,7 @@ export type AmrodRawProduct = {
   fullCode?: string;
   productName?: string;
   description?: string;
+  minimum?: number;
   categories?: { name?: string }[];
   images?: {
     isDefault?: boolean;
@@ -145,6 +146,7 @@ export type CatalogueItem = {
   name: string;
   category: string;
   image: string | null;
+  minimum: number | null;
 };
 
 function pickImage(record: AmrodRawProduct): string | null {
@@ -188,6 +190,8 @@ export async function getAmrodCatalogue(): Promise<CatalogueItem[]> {
         name,
         category: record.categories?.[0]?.name ?? "",
         image: pickImage(record),
+        // Smallest order, when it is more than one.
+        minimum: record.minimum && record.minimum > 1 ? record.minimum : null,
       } satisfies CatalogueItem;
     })
     .filter((item): item is CatalogueItem => item !== null);

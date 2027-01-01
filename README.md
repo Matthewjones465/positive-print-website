@@ -46,5 +46,12 @@ http://localhost:3000/api/amrod/token to confirm the API connection works.
 4. **Real portfolio photography** — the portfolio section currently uses
    colour-block placeholders, not real project photos.
 
+## Prices
+
+Prices in `src/data/prices.json` are shown as they are. Every other product,
+except the supplier's samples, is priced from the supplier's own list plus the
+`PRICE_MARKUP_PERCENT` setting. Set it in Vercel, never in this repository.
+Without it, those products show "Price on request".
+
 See `DEPLOYMENT.md` for how to put this live on positivepp.co.za.
 
