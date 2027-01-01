@@ -1131,8 +1131,12 @@ select:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; 
   font:inherit; font-weight:700; line-height:1.3; text-align:left; text-decoration:none; cursor:pointer;
 }
 .need-tile small{ display:block; margin-top:5px; font-size:0.86rem; font-weight:400; color:var(--ink-soft); }
-.need-tile:hover, .choice:hover{ background:var(--accent-deep); border-color:var(--ink); color:var(--accent-ink); }
-.need-tile:hover small{ color:var(--accent-ink); }
+/* Mouse only: on a touchscreen the highlight would stay on whichever answer
+   appears under the finger next, and look already chosen. */
+@media (hover:hover){
+  .need-tile:hover, .choice:hover{ background:var(--accent-deep); border-color:var(--ink); color:var(--accent-ink); }
+  .need-tile:hover small{ color:var(--accent-ink); }
+}
 
 /* ---- catalogue: one product, all categories ---- */
 .phase-grid-single{ grid-template-columns:minmax(0,720px); }
