@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { unstable_rethrow } from "next/navigation";
 import { getAmrodCatalogue } from "@/lib/amrod";
+import SiteHeader from "../SiteHeader";
+import SmallFooter from "../SmallFooter";
 import CatalogueBrowser from "./CatalogueBrowser";
 
 export const metadata: Metadata = {
@@ -11,56 +15,42 @@ export const metadata: Metadata = {
 // Revalidate the page itself alongside the cached Amrod fetch.
 export const revalidate = 3600;
 
-const TOPBAR_HTML = `
-<div class="topbar">
-  <div class="wrap topbar-inner">
-    <div class="brand"><a href="/"><img src="/logo.png" alt="Positive Print & Promotion"></a></div>
-    <nav class="navlinks">
-      <a href="/#services">Services</a>
-      <a href="/catalogue">Catalogue</a>
-      <a href="/#journal">Journal</a>
-      <a href="/#about">About</a>
-      <a href="/#contact">Contact</a>
-    </nav>
-    <a class="cta-pill" href="/#contact">Get a quote</a>
-  </div>
-</div>
-`;
-
 export default async function CataloguePage() {
   let items: Awaited<ReturnType<typeof getAmrodCatalogue>> = [];
-  let error: string | null = null;
+  let failed = false;
 
   try {
     items = await getAmrodCatalogue();
   } catch (e) {
-    error = e instanceof Error ? e.message : "Failed to load the catalogue.";
+    unstable_rethrow(e); // Next.js's own signals are not feed errors
+    // The reason is for the server log. Visitors only see that it's down.
+    console.error("Catalogue not loaded:", e instanceof Error ? e.message : e);
+    failed = true;
   }
 
   return (
     <>
-      <div dangerouslySetInnerHTML={{ __html: TOPBAR_HTML }} />
+      <SiteHeader />
 
       <header className="cat-hero">
         <div className="wrap">
           <span className="hero-tag">Promotional products</span>
           <h1 className="display">Browse the<br />full catalogue</h1>
           <p className="hero-sub">
-            Every product below can be branded to match your identity — search, filter by
-            category, and enquire directly on anything that catches your eye.
+            Every product below can be branded to match your identity — search or filter
+            by category, add what you like to your quote list, and send it to us once.
           </p>
         </div>
       </header>
 
       <section className="section">
         <div className="wrap">
-          {error ? (
+          {failed ? (
             <div className="cat-error">
               <p>
-                The product catalogue couldn&apos;t be loaded right now ({error}). Please
-                try again shortly, or{" "}
-                <a href="/#contact">get in touch</a> and we&apos;ll help you find what
-                you&apos;re after.
+                The product catalogue couldn&apos;t be loaded right now. Please try again
+                shortly, or <Link href="/quote/start">tell us what you need</Link> and
+                we&apos;ll find it for you.
               </p>
             </div>
           ) : (
@@ -69,12 +59,7 @@ export default async function CataloguePage() {
         </div>
       </section>
 
-      <footer>
-        <div className="wrap">
-          <span>© 2026 Positive Print &amp; Promotion</span>
-          <span>Product data supplied by Amrod</span>
-        </div>
-      </footer>
+      <SmallFooter note="Product data supplied by Amrod" />
     </>
   );
 }

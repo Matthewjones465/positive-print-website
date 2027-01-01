@@ -1,8 +1,12 @@
+import { hasJournalPosts } from "@/lib/journal";
 import type { MetadataRoute } from "next";
 
 const SITE_URL = "https://www.positivepp.co.za";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const showJournal = await hasJournalPosts();
   return [
     {
       url: SITE_URL,
@@ -17,10 +21,21 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.8,
     },
     {
-      url: `${SITE_URL}/journal`,
+      url: `${SITE_URL}/quote/start`,
       lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 0.8,
+      changeFrequency: "monthly",
+      priority: 0.7,
     },
+    // Left out while the journal is empty.
+    ...(showJournal
+      ? [
+          {
+            url: `${SITE_URL}/journal`,
+            lastModified: new Date(),
+            changeFrequency: "daily" as const,
+            priority: 0.8,
+          },
+        ]
+      : []),
   ];
 }

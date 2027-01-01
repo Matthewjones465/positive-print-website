@@ -6,6 +6,11 @@ import {
 } from "@/lib/content";
 import { getInstagramPosts } from "@/lib/instagram";
 import Image from "next/image";
+import Link from "next/link";
+import { NEEDS } from "@/lib/needs";
+import { whatsappLink } from "@/lib/contact-links";
+import SiteHeader from "./SiteHeader";
+import WhatsAppIcon from "./WhatsAppIcon";
 import Reveal from "./Reveal";
 import EnquiryForm from "./EnquiryForm";
 import ServicePillars from "./ServicePillars";
@@ -35,12 +40,12 @@ const FAQ_ITEMS = [
   {
     question: "Do you handle both design and production?",
     answer:
-      "Yes — Origin, artwork, and production happen under one roof: design, print, embroidery, signage and packaging are all coordinated by the same studio, so nothing gets lost between suppliers.",
+      "Yes — artwork and production happen under one roof: design, print, embroidery, signage and packaging are all coordinated by the same studio, so nothing gets lost between suppliers.",
   },
   {
     question: "Can I order promotional products directly?",
     answer:
-      "Yes — browse the full live catalogue, find what you need, and hit \"Enquire\" on any product to start an order with our team directly.",
+      "Yes — browse the full live catalogue, add what you need to your quote list, and send it to us once. We come back with one quote for everything.",
   },
   {
     question: "Do you work with brands outside Durban?",
@@ -66,10 +71,7 @@ export default async function Home() {
 
   const { before, emphasis } = splitHeadline(settings.heroHeadline);
   const instagramHandle = settings.instagramHandle.replace(/^@/, "");
-  const whatsappNumber = settings.phone.replace(/\D/g, "").replace(/^0/, "27");
-  const whatsappHref = `https://wa.me/${whatsappNumber}?text=${encodeURIComponent(
-    "Hi Positive Print & Promotion, I'd like to get a quote."
-  )}`;
+  const whatsappHref = whatsappLink(settings.phone);
   const hasJournalPosts = journalPosts.length > 0 || instagramPosts.length > 0;
   const journalPreviewImages = instagramPosts
     .map((p) => p.mediaUrl ?? p.thumbnailUrl)
@@ -110,21 +112,7 @@ export default async function Home() {
         // eslint-disable-next-line react/no-danger
         dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }}
       />
-      <div className="topbar">
-        <div className="wrap topbar-inner">
-          <div className="brand">
-            <Image src="/logo.png" alt="Positive Print & Promotion" width={160} height={40} priority />
-          </div>
-          <nav className="navlinks">
-            <a href="#services">Capabilities</a>
-            <a href="/catalogue">Catalogue</a>
-            <a href="/journal">Journal</a>
-            <a href="#about">About</a>
-            <a href="#contact">Contact</a>
-          </nav>
-          <a className="cta-pill" href="#contact">Get a quote</a>
-        </div>
-      </div>
+      <SiteHeader />
 
       {/* ---- hero ---- */}
       <header className="hero">
@@ -146,22 +134,38 @@ export default async function Home() {
           </h1>
           <p className="hero-sub">{settings.heroSubtext}</p>
           <div className="hero-actions">
-            <a className="seg-btn" href="#contact">
+            <Link className="seg-btn" href="/quote/start">
               <span className="seg-icon">→</span>
-              <span className="seg-label">Get an instant quote</span>
-            </a>
-            <a className="seg-btn seg-btn-light" href="#portfolio">
-              <span className="seg-icon">↓</span>
-              <span className="seg-label">See the work</span>
-            </a>
+              <span className="seg-label">Get a quote</span>
+            </Link>
+            <Link className="seg-btn seg-btn-light" href="/catalogue">
+              <span className="seg-icon">→</span>
+              <span className="seg-label">Browse products</span>
+            </Link>
           </div>
           <div className="hero-badges">
             <div className="hero-badge"><span className="swatch"></span>100% Woman-owned</div>
             <div className="hero-badge"><span className="swatch"></span>BEE Level 2</div>
-            <div className="hero-badge"><span className="swatch"></span>One studio, seven disciplines</div>
+            <div className="hero-badge"><span className="swatch"></span>One studio, four disciplines</div>
           </div>
         </div>
       </header>
+
+      {/* ---- what do you need: the quickest way into a quote ---- */}
+      <section className="section need-section" aria-labelledby="need-title">
+        <div className="wrap">
+          <h2 className="display" id="need-title">What do you need?</h2>
+          <p>Pick one, answer two quick questions, and we&apos;ll take it from there.</p>
+          <div className="need-grid">
+            {NEEDS.map((n) => (
+              <Link className="need-tile" key={n.id} href={`/quote/start?need=${n.id}`}>
+                {n.title}
+                <small>{n.hint}</small>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ---- about ---- */}
       <section className="section" id="about">
@@ -306,11 +310,11 @@ export default async function Home() {
               Browse &amp; order promo products
             </h2>
           </Reveal>
-          <div className="phase-grid">
+          <div className={hasJournalPosts ? "phase-grid" : "phase-grid phase-grid-single"}>
             <a className="phase-card" href="/catalogue" style={{ textDecoration: "none", color: "inherit", display: "block" }}>
               <span className="phase-kicker">Live now</span>
               <h3>Product catalogue</h3>
-              <p>Scroll through promotional products by category, view details, and enquire directly — live from our supplier feed.</p>
+              <p>Scroll through promotional products by category, build a quote list, and send it once — live from our supplier feed.</p>
               <div className="phase-mock">
                 {["catalogue-1", "catalogue-2", "catalogue-3"].map((name) => (
                   <div className="sw has-img" key={name}>
@@ -326,41 +330,39 @@ export default async function Home() {
               </div>
               <div className="note">Browse the full catalogue →</div>
             </a>
-            <a
-              className="phase-card"
-              id="journal"
-              href={hasJournalPosts ? "/journal" : "#journal"}
-              style={hasJournalPosts ? { textDecoration: "none", color: "inherit", display: "block" } : undefined}
-            >
-              <span className="phase-kicker">{hasJournalPosts ? "Live now" : "Planned feature"}</span>
-              <h3>Studio journal</h3>
-              <p>
-                {hasJournalPosts
-                  ? "Behind-the-scenes notes from live activations, brand launches, and print runs — a running record of the work we do for clients across events, marketing, branding, and promotional print. Straight from the floor, straight from our Instagram."
-                  : "An interactive blog pulling in real project imagery, connected to Instagram so the site updates as new work gets posted."}
-              </p>
-              <div className="phase-mock">
-                {[0, 1, 2].map((i) => (
-                  <div
-                    key={i}
-                    className={journalPreviewImages[i] ? "sw has-img" : "sw"}
-                  >
-                    {journalPreviewImages[i] && (
-                      <Image
-                        src={journalPreviewImages[i]}
-                        alt="Recent post from our Instagram"
-                        fill
-                        sizes="(max-width: 700px) 33vw, 160px"
-                        style={{ objectFit: "cover" }}
-                      />
-                    )}
-                  </div>
-                ))}
-              </div>
-              <div className="note">
-                {hasJournalPosts ? "Read the journal →" : "Needs: Instagram Business account connected via Meta's API."}
-              </div>
-            </a>
+            {hasJournalPosts && (
+              <Link
+                className="phase-card"
+                id="journal"
+                href="/journal"
+                style={{ textDecoration: "none", color: "inherit", display: "block" }}
+              >
+                <span className="phase-kicker">Live now</span>
+                <h3>Studio journal</h3>
+                <p>
+                  Behind-the-scenes notes from live activations, brand launches, and print runs — a running record of the work we do for clients across events, marketing, branding, and promotional print. Straight from the floor, straight from our Instagram.
+                </p>
+                <div className="phase-mock">
+                  {[0, 1, 2].map((i) => (
+                    <div
+                      key={i}
+                      className={journalPreviewImages[i] ? "sw has-img" : "sw"}
+                    >
+                      {journalPreviewImages[i] && (
+                        <Image
+                          src={journalPreviewImages[i]}
+                          alt="Recent post from our Instagram"
+                          fill
+                          sizes="(max-width: 700px) 33vw, 160px"
+                          style={{ objectFit: "cover" }}
+                        />
+                      )}
+                    </div>
+                  ))}
+                </div>
+                <div className="note">Read the journal →</div>
+              </Link>
+            )}
           </div>
         </div>
       </section>
@@ -436,15 +438,13 @@ export default async function Home() {
                 </a>
                 <a className="social-chip social-chip-whatsapp" href={whatsappHref} target="_blank" rel="noopener noreferrer" aria-label="WhatsApp">
                   <span className="social-icon social-icon-whatsapp" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
-                      <path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.76.46 3.45 1.33 4.95L2 22l5.2-1.36A9.96 9.96 0 0 0 12.04 22c5.52 0 10-4.48 10-10s-4.48-10-10-10zm0 18.2c-1.6 0-3.17-.43-4.54-1.24l-.33-.2-3.09.81.82-3-.21-.34a8.18 8.18 0 0 1-1.25-4.23c0-4.53 3.68-8.21 8.2-8.21 2.19 0 4.25.86 5.8 2.41a8.14 8.14 0 0 1 2.4 5.8c.01 4.53-3.67 8.2-8.2 8.2zm4.49-6.15c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.17.25-.63.8-.78.96-.14.17-.29.19-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.24-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43-.14-.01-.31-.01-.47-.01-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08 0 1.23.89 2.42 1.02 2.59.12.17 1.75 2.67 4.25 3.74.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.67-1.17.2-.58.2-1.07.14-1.17-.06-.11-.22-.17-.47-.29z"/>
-                    </svg>
+                    <WhatsAppIcon size={18} />
                   </span>
                   <span>WhatsApp us</span>
                 </a>
               </div>
             </div>
-<EnquiryForm email={settings.email} />
+            <EnquiryForm email={settings.email} phone={settings.phone} />
           </div>
         </div>
       </section>
@@ -455,8 +455,9 @@ export default async function Home() {
           <div className="footer-cols">
             <div className="footer-col">
               <div className="footer-col-label">01 / Quick links</div>
-              <a href="/catalogue">Catalogue</a>
-              <a href={hasJournalPosts ? "/journal" : "#journal"}>Journal</a>
+              <Link href="/catalogue">Catalogue</Link>
+              <Link href="/quote/start">Get a quote</Link>
+              {hasJournalPosts && <Link href="/journal">Journal</Link>}
               <a href="#about">About</a>
             </div>
             <div className="footer-col">
@@ -490,9 +491,7 @@ export default async function Home() {
                 style={{ marginTop: "10px" }}
               >
                 <span className="social-icon social-icon-whatsapp" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-                    <path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.76.46 3.45 1.33 4.95L2 22l5.2-1.36A9.96 9.96 0 0 0 12.04 22c5.52 0 10-4.48 10-10s-4.48-10-10-10zm0 18.2c-1.6 0-3.17-.43-4.54-1.24l-.33-.2-3.09.81.82-3-.21-.34a8.18 8.18 0 0 1-1.25-4.23c0-4.53 3.68-8.21 8.2-8.21 2.19 0 4.25.86 5.8 2.41a8.14 8.14 0 0 1 2.4 5.8c.01 4.53-3.67 8.2-8.2 8.2zm4.49-6.15c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.17.25-.63.8-.78.96-.14.17-.29.19-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.24-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43-.14-.01-.31-.01-.47-.01-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08 0 1.23.89 2.42 1.02 2.59.12.17 1.75 2.67 4.25 3.74.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.67-1.17.2-.58.2-1.07.14-1.17-.06-.11-.22-.17-.47-.29z"/>
-                  </svg>
+                  <WhatsAppIcon size={16} />
                 </span>
                 <span>WhatsApp us</span>
               </a>
@@ -500,22 +499,10 @@ export default async function Home() {
           </div>
           <div className="footer-wordmark">
             <span className="word">If you can dream it, we can do it.</span>
-            <span className="meta">© 2026 Positive Print &amp; Promotion — Durban, South Africa</span>
+            <span className="meta">© {new Date().getFullYear()} Positive Print &amp; Promotion — Durban, South Africa</span>
           </div>
         </div>
       </footer>
-
-      <a
-        className="whatsapp-float"
-        href={whatsappHref}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label="Chat to us on WhatsApp"
-      >
-        <svg viewBox="0 0 24 24" width="28" height="28" fill="currentColor">
-          <path d="M12.04 2c-5.52 0-10 4.48-10 10 0 1.76.46 3.45 1.33 4.95L2 22l5.2-1.36A9.96 9.96 0 0 0 12.04 22c5.52 0 10-4.48 10-10s-4.48-10-10-10zm0 18.2c-1.6 0-3.17-.43-4.54-1.24l-.33-.2-3.09.81.82-3-.21-.34a8.18 8.18 0 0 1-1.25-4.23c0-4.53 3.68-8.21 8.2-8.21 2.19 0 4.25.86 5.8 2.41a8.14 8.14 0 0 1 2.4 5.8c.01 4.53-3.67 8.2-8.2 8.2zm4.49-6.15c-.25-.12-1.46-.72-1.68-.8-.23-.08-.39-.12-.56.12-.17.25-.63.8-.78.96-.14.17-.29.19-.53.06-.25-.12-1.05-.39-2-1.23-.74-.66-1.24-1.47-1.38-1.72-.15-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.14.16-.25.24-.41.08-.17.04-.31-.02-.43-.06-.12-.56-1.35-.77-1.85-.2-.48-.41-.42-.56-.43-.14-.01-.31-.01-.47-.01-.17 0-.44.06-.67.31-.23.25-.87.85-.87 2.08 0 1.23.89 2.42 1.02 2.59.12.17 1.75 2.67 4.25 3.74.59.26 1.06.41 1.42.52.6.19 1.14.16 1.57.1.48-.07 1.46-.6 1.67-1.17.2-.58.2-1.07.14-1.17-.06-.11-.22-.17-.47-.29z"/>
-        </svg>
-      </a>
     </>
   );
 }

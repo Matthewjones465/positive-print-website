@@ -3,22 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { PortableText } from "@portabletext/react";
 import { getJournalPost } from "@/lib/content";
-
-const TOPBAR_HTML = `
-<div class="topbar">
-  <div class="wrap topbar-inner">
-    <div class="brand"><a href="/"><img src="/logo.png" alt="Positive Print & Promotion"></a></div>
-    <nav class="navlinks">
-      <a href="/#services">Services</a>
-      <a href="/catalogue">Catalogue</a>
-      <a href="/journal">Journal</a>
-      <a href="/#about">About</a>
-      <a href="/#contact">Contact</a>
-    </nav>
-    <a class="cta-pill" href="/#contact">Get a quote</a>
-  </div>
-</div>
-`;
+import SiteHeader from "../../SiteHeader";
 
 export async function generateMetadata({
   params,
@@ -55,7 +40,7 @@ export default async function JournalPostPage({
 
   return (
     <>
-      <div dangerouslySetInnerHTML={{ __html: TOPBAR_HTML }} />
+      <SiteHeader />
 
       <header className="cat-hero">
         <div className="wrap">

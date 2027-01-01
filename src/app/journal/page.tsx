@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { getJournalPosts, getSiteSettings, type JournalPostSummary } from "@/lib/content";
 import { getInstagramPosts, instagramPostTitle, type InstagramPost } from "@/lib/instagram";
+import SiteHeader from "../SiteHeader";
 
 export const metadata: Metadata = {
   title: "Journal",
@@ -9,22 +10,6 @@ export const metadata: Metadata = {
 };
 
 export const revalidate = 300;
-
-const TOPBAR_HTML = `
-<div class="topbar">
-  <div class="wrap topbar-inner">
-    <div class="brand"><a href="/"><img src="/logo.png" alt="Positive Print & Promotion"></a></div>
-    <nav class="navlinks">
-      <a href="/#services">Services</a>
-      <a href="/catalogue">Catalogue</a>
-      <a href="/journal">Journal</a>
-      <a href="/#about">About</a>
-      <a href="/#contact">Contact</a>
-    </nav>
-    <a class="cta-pill" href="/#contact">Get a quote</a>
-  </div>
-</div>
-`;
 
 function formatDate(iso: string) {
   try {
@@ -88,7 +73,7 @@ export default async function JournalPage() {
 
   return (
     <>
-      <div dangerouslySetInnerHTML={{ __html: TOPBAR_HTML }} />
+      <SiteHeader />
 
       <header className="cat-hero">
         <div className="wrap">

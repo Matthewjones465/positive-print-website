@@ -83,3 +83,27 @@ as the rest of the site's content.
 days. When that happens, Instagram posts will quietly stop appearing on
 `/journal` (Sanity posts keep working) until a fresh token is generated
 and updated in Vercel's environment variables.
+
+## 6. Enquiries and the quote list
+
+Enquiries from the homepage form and the quote list (`/quote`) are emailed to
+you by `/api/enquiry`, through a service called Resend. Set these in Vercel
+(Project → Settings → Environment Variables), never in the code:
+
+- `RESEND_API_KEY` — required. Made in your own Resend account.
+- `ENQUIRY_TO_EMAIL` — optional. Where enquiries go. If it isn't set, they go
+  to the contact email in Sanity.
+- `ENQUIRY_FROM_EMAIL` — optional. Leave it out to begin with.
+
+Without `ENQUIRY_FROM_EMAIL`, Resend's test sender is used. It needs no DNS
+changes, but it only delivers to the address you signed up to Resend with. So
+open the Resend account with the same address that should receive enquiries.
+Once your domain is verified in Resend, set it to something like
+`Positive Print <quotes@positivepp.co.za>`.
+
+**If the key is missing or sending fails**, the visitor is told plainly, keeps
+everything they typed, and can send the same message by WhatsApp or email. The
+reason is in Vercel's logs, without the visitor's details.
+
+Environment variables only apply to new deployments, so redeploy after adding
+them, then send yourself a test enquiry.

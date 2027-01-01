@@ -1,77 +1,175 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { LOGO_EXTENSIONS, formatEnquiry, logoProblem, parseEnquiry, type Enquiry } from "@/lib/enquiry";
+import { clearQuote, useQuote } from "@/lib/quote-list";
+import { whatsappLink } from "@/lib/contact-links";
 
-export default function EnquiryForm({ email }: { email: string }) {
-  const nameRef = useRef<HTMLInputElement>(null);
-  const companyRef = useRef<HTMLInputElement>(null);
-  const emailRef = useRef<HTMLInputElement>(null);
-  const phoneRef = useRef<HTMLInputElement>(null);
-  const briefRef = useRef<HTMLTextAreaElement>(null);
-  const [error, setError] = useState<string | null>(null);
+type Problem = { field: string; message: string };
 
-  function handleSend() {
-    const name = nameRef.current?.value.trim() ?? "";
-    const company = companyRef.current?.value.trim() ?? "";
-    const fromEmail = emailRef.current?.value.trim() ?? "";
-    const phone = phoneRef.current?.value.trim() ?? "";
-    const brief = briefRef.current?.value.trim() ?? "";
+export default function EnquiryForm({
+  email,
+  phone,
+  onQuotePage = false,
+}: {
+  email: string;
+  phone: string;
+  onQuotePage?: boolean;
+}) {
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
+  const { items, answers } = useQuote();
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [sending, setSending] = useState(false);
+  // Set when the site couldn't send: holds the full message, ready to go
+  // another way, while everything typed stays in the form.
+  const [unsent, setUnsent] = useState<Enquiry | null>(null);
 
-    if (!name || !fromEmail || !brief) {
-      setError("Please fill in at least your name, email, and a brief before sending.");
-      return;
-    }
-    setError(null);
-
-    const subject = `Enquiry from ${name}${company ? ` (${company})` : ""}`;
-    const bodyLines = [
-      `Name: ${name}`,
-      company ? `Company: ${company}` : null,
-      `Email: ${fromEmail}`,
-      phone ? `Phone: ${phone}` : null,
-      "",
-      "What they need printed:",
-      brief,
-    ].filter((line): line is string => line !== null);
-
-    const mailto = `mailto:${email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(
-      bodyLines.join("\n")
-    )}`;
-    window.location.href = mailto;
+  function show(next: Problem) {
+    setProblem(next);
+    const el = formRef.current?.elements.namedItem(next.field);
+    if (el instanceof HTMLElement) el.focus();
   }
 
+  async function handleSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (sending) return;
+    const data = new FormData(e.currentTarget);
+    const parsed = parseEnquiry({
+      name: data.get("name"),
+      company: data.get("company"),
+      email: data.get("email"),
+      phone: data.get("phone"),
+      brief: data.get("brief"),
+      ...(answers ?? {}),
+      items,
+    });
+    setUnsent(null);
+    if (!parsed.ok) return show(parsed);
+
+    const logo = data.get("logo");
+    const body = new FormData();
+    if (logo instanceof File && logo.size > 0) {
+      const bad = logoProblem(logo);
+      if (bad) return show({ field: "logo", message: bad });
+      body.set("logo", logo);
+    }
+    body.set("enquiry", JSON.stringify(parsed.enquiry));
+    body.set("pp_extra", String(data.get("pp_extra") ?? ""));
+
+    setProblem(null);
+    setSending(true);
+    try {
+      const res = await fetch("/api/enquiry", { method: "POST", body });
+      const result = await res.json().catch(() => null);
+      if (res.ok && result?.ok) {
+        clearQuote();
+        router.push("/quote/sent");
+        return;
+      }
+      if (result?.code === "invalid" || result?.code === "too_large") {
+        show({ field: result.field ?? "logo", message: result.message });
+      } else {
+        setUnsent(parsed.enquiry);
+      }
+    } catch {
+      setUnsent(parsed.enquiry);
+    }
+    setSending(false);
+  }
+
+  const message = unsent ? formatEnquiry(unsent) : null;
+  const bad = (field: string) =>
+    problem?.field === field ? { "aria-invalid": true, "aria-describedby": "cf-problem" } : {};
+
   return (
-    <div className="form-card">
+    <form className="form-card" ref={formRef} onSubmit={handleSubmit} noValidate>
+      {!onQuotePage && items.length > 0 && (
+        <p className="form-note">
+          Your quote list ({items.length} {items.length === 1 ? "item" : "items"}) goes with this.{" "}
+          <Link href="/quote">Check the list</Link>
+        </p>
+      )}
       <div className="field-row">
         <div className="field">
-          <span className="f-label">Name</span>
-          <input ref={nameRef} type="text" id="cf-name" placeholder="Your name" />
+          <label className="f-label" htmlFor="cf-name">Name</label>
+          <input type="text" id="cf-name" name="name" autoComplete="name" maxLength={120} {...bad("name")} />
         </div>
         <div className="field">
-          <span className="f-label">Company</span>
-          <input ref={companyRef} type="text" id="cf-company" placeholder="Company" />
+          <label className="f-label" htmlFor="cf-company">Company (optional)</label>
+          <input type="text" id="cf-company" name="company" autoComplete="organization" maxLength={160} />
         </div>
       </div>
+      <p className="form-note">Add an email address or a phone number. One is enough.</p>
       <div className="field-row">
         <div className="field">
-          <span className="f-label">Email</span>
-          <input ref={emailRef} type="email" id="cf-email" placeholder="you@company.com" />
+          <label className="f-label" htmlFor="cf-email">Email</label>
+          <input type="email" id="cf-email" name="email" autoComplete="email" maxLength={200} {...bad("email")} />
         </div>
         <div className="field">
-          <span className="f-label">Phone</span>
-          <input ref={phoneRef} type="tel" id="cf-phone" placeholder="083 000 0000" />
+          <label className="f-label" htmlFor="cf-phone">Phone or WhatsApp</label>
+          <input type="tel" id="cf-phone" name="phone" autoComplete="tel" maxLength={40} {...bad("phone")} />
         </div>
       </div>
       <div className="field">
-        <span className="f-label">What do you need printed?</span>
-        <textarea ref={briefRef} id="cf-brief" placeholder="Tell us about the project, timeline and quantities…"></textarea>
+        <label className="f-label" htmlFor="cf-brief">
+          {onQuotePage ? "Anything else we should know?" : "What do you need?"}
+        </label>
+        <textarea
+          id="cf-brief"
+          name="brief"
+          maxLength={5000}
+          placeholder="Sizes, colours, delivery town, or the idea in a few words"
+          {...bad("brief")}
+        />
       </div>
-      {error && (
-        <p style={{ color: "#c0392b", fontSize: "0.84rem", marginTop: "-8px", marginBottom: "12px" }}>{error}</p>
+      <div className="field">
+        <label className="f-label" htmlFor="cf-logo">Your logo (optional, up to 3 MB)</label>
+        <input
+          type="file"
+          id="cf-logo"
+          name="logo"
+          accept={LOGO_EXTENSIONS.map((x) => `.${x}`).join(",")}
+          {...bad("logo")}
+        />
+      </div>
+      <div className="form-extra" aria-hidden="true">
+        <input type="text" name="pp_extra" tabIndex={-1} autoComplete="off" />
+      </div>
+
+      {problem && <p className="form-problem" id="cf-problem" role="alert">{problem.message}</p>}
+      {message && (
+        <div className="form-unsent" role="alert">
+          <p>
+            <strong>We couldn&apos;t send this from the website just now.</strong> Nothing you typed is lost. Send
+            it one of these ways, or try the button again.
+          </p>
+          <div className="form-unsent-actions">
+            <a
+              className="btn-plain"
+              href={whatsappLink(phone, `${message.subject}\n\n${message.text}`)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Send on WhatsApp
+            </a>
+            <a
+              className="btn-plain"
+              href={`mailto:${email}?subject=${encodeURIComponent(message.subject)}&body=${encodeURIComponent(
+                message.text
+              )}`}
+            >
+              Send by email
+            </a>
+          </div>
+        </div>
       )}
-      <button type="button" className="btn-primary" onClick={handleSend} style={{ cursor: "pointer", border: "none" }}>
-        Send enquiry
+
+      <button type="submit" className="btn-primary" disabled={sending}>
+        {sending ? "Sending…" : onQuotePage ? "Ask for this quote" : "Send enquiry"}
       </button>
-    </div>
+    </form>
   );
 }

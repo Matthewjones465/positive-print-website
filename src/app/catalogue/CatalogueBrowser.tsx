@@ -1,6 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
+import Link from "next/link";
+import { addToQuote, useQuote } from "@/lib/quote-list";
 
 export type CatalogueItem = {
   code: string;
@@ -11,9 +13,18 @@ export type CatalogueItem = {
 
 const PAGE_SIZE = 24;
 
+// The address bar's ?category= or ?q=. Read in the browser, so the page
+// itself can stay cached; the server renders the full catalogue.
+const noSubscription = () => () => {};
+function useAddressSearch() {
+  return useSyncExternalStore(noSubscription, () => window.location.search, () => "");
+}
+
 export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) {
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState("All");
+  // null means "not touched yet", so a link such as
+  // /catalogue?category=Golf%20Shirts can set the starting point.
+  const [typedQuery, setQuery] = useState<string | null>(null);
+  const [pickedCategory, setCategory] = useState<string | null>(null);
   const [visible, setVisible] = useState(PAGE_SIZE);
 
   const categories = useMemo(() => {
@@ -23,6 +34,15 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
     }
     return ["All", ...Array.from(set).sort()];
   }, [items]);
+
+  const params = new URLSearchParams(useAddressSearch());
+  const wanted = params.get("category") ?? "";
+  const known = categories.includes(wanted);
+  const category = pickedCategory ?? (known ? wanted : "All");
+  // A category the supplier has renamed still works, as a search.
+  const query = typedQuery ?? params.get("q") ?? (known ? "" : wanted);
+
+  const quoteCodes = new Set(useQuote().items.map((i) => i.code));
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -44,6 +64,7 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
         <input
           type="text"
           className="cat-search"
+          aria-label="Search products"
           placeholder="Search products…"
           value={query}
           onChange={(e) => {
@@ -53,6 +74,7 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
         />
         <select
           className="cat-select"
+          aria-label="Category"
           value={category}
           onChange={(e) => {
             setCategory(e.target.value);
@@ -73,13 +95,7 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
 
       <div className="cat-grid">
         {shown.map((item) => (
-          <a
-            key={item.code}
-            className="cat-card"
-            href={`mailto:matthew@positivepp.co.za?subject=${encodeURIComponent(
-              "Enquiry: " + item.name + " (" + item.code + ")"
-            )}`}
-          >
+          <div key={item.code} className="cat-card">
             <div className="cat-card-image">
               {item.image ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -92,9 +108,20 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
               <span className="cat-card-category">{item.category || "Promotional"}</span>
               <h3>{item.name}</h3>
               <span className="cat-card-code">{item.code}</span>
-              <span className="cat-card-cta">Enquire →</span>
+              {quoteCodes.has(item.code) ? (
+                <Link className="cat-add is-added" href="/quote">On your list. View it</Link>
+              ) : (
+                <button
+                  type="button"
+                  className="cat-add"
+                  aria-label={`Add ${item.name} to your quote list`}
+                  onClick={() => addToQuote(item)}
+                >
+                  Add to quote list
+                </button>
+              )}
             </div>
-          </a>
+          </div>
         ))}
       </div>
 
@@ -111,7 +138,10 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
       )}
 
       {filtered.length === 0 && (
-        <p className="cat-empty">No products match that search — try another term or category.</p>
+        <p className="cat-empty">
+          No products match that search. Try another word or category, or{" "}
+          <Link href="/quote/start">tell us what you need</Link>.
+        </p>
       )}
     </div>
   );
