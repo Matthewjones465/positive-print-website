@@ -37,6 +37,41 @@ function fail(status: number, code: string, message: string, field?: string) {
 
 const NOT_SENT = "We couldn't send this from the website just now.";
 
+// Setup check for preview builds only: says whether the key is there and whether
+// Resend recognises it. Sends nothing and never returns the key or an address.
+export async function GET() {
+  if (process.env.VERCEL_ENV !== "preview") {
+    return NextResponse.json({ ok: false }, { status: 404 });
+  }
+  const apiKey = process.env.RESEND_API_KEY;
+  if (!apiKey) return NextResponse.json({ keyPresent: false });
+
+  const shape = {
+    keyPresent: true,
+    looksLikeResendKey: /^re_[A-Za-z0-9_]+$/.test(apiKey),
+    hasStraySpaces: apiKey !== apiKey.trim(),
+    customRecipient: Boolean(process.env.ENQUIRY_TO_EMAIL),
+    customSender: Boolean(process.env.ENQUIRY_FROM_EMAIL),
+  };
+  try {
+    const res = await fetch("https://api.resend.com/domains", {
+      headers: { Authorization: `Bearer ${apiKey}` },
+      cache: "no-store",
+      signal: AbortSignal.timeout(15_000),
+    });
+    const name = await res.json().then((b) => b?.name, () => undefined);
+    return NextResponse.json({
+      ...shape,
+      resendStatus: res.status,
+      // A send-only key is refused here with "restricted_api_key", which still
+      // means that Resend knows the key.
+      resendCode: typeof name === "string" && /^[a-z_]{1,40}$/.test(name) ? name : null,
+    });
+  } catch {
+    return NextResponse.json({ ...shape, resendStatus: null });
+  }
+}
+
 export async function POST(request: Request) {
   if (Number(request.headers.get("content-length") ?? 0) > MAX_BODY_BYTES) {
     return fail(413, "too_large", "That logo file is too big. Please send the request without it.");
