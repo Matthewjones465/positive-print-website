@@ -1147,6 +1147,13 @@ select:focus-visible{ outline:2px solid var(--accent-deep); outline-offset:2px; 
   font:inherit; font-size:0.88rem; font-weight:600; text-align:center; text-decoration:none; cursor:pointer;
 }
 .cat-card-code{ margin-bottom:12px; }
+.cat-select{ flex:1 1 220px; min-width:0; }
+/* Two products side by side on phones, instead of one filling the screen. */
+@media (max-width:559px){
+  .cat-grid{ grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; }
+  .cat-card-body{ padding:12px; }
+  .cat-card-body h3{ font-size:0.94rem; overflow-wrap:anywhere; }
+}
 .cat-add:hover, .cat-add.is-added{ background:var(--accent-deep); color:var(--accent-ink); }
 
 /* ---- quote pages ---- */
