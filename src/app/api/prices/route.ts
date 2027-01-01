@@ -43,6 +43,16 @@ export async function GET(request: Request) {
       return `${k} > ${best} ${score.toFixed(2)}`;
     });
   const part = new URL(request.url).searchParams.get("part");
+  if (part === "tails") {
+    const tails = new Map<string, number>();
+    for (const i of items) {
+      const t = i.name.match(/\s+-\s+([^-\d]+)$/)?.[1];
+      if (t) tails.set(t, (tails.get(t) ?? 0) + 1);
+    }
+    return new NextResponse([...tails].map(([t, n]) => `${t}=${n}`).join("; "), {
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  }
   const text =
     part === "unused"
       ? unused.join("\n")
