@@ -31,8 +31,22 @@ function tooMany(ip: string): boolean {
   return hits.length > MAX_PER_WINDOW;
 }
 
-function fail(status: number, code: string, message: string, field?: string) {
-  return NextResponse.json({ ok: false, code, message, field }, { status });
+function fail(status: number, code: string, message: string, field?: string, setupNote?: string) {
+  return NextResponse.json({ ok: false, code, message, field, setupNote }, { status });
+}
+
+// Shown under the form on preview builds only, so a setup mistake can be found
+// without opening the logs. Never includes an address or the key.
+function setupNote(status: number, reason: unknown, to: string): string | undefined {
+  if (process.env.VERCEL_ENV !== "preview") return undefined;
+  const text = typeof reason === "string" ? reason : "";
+  if (/only send testing emails to your own email address/i.test(text)) {
+    const same = text.toLowerCase().includes(to.toLowerCase());
+    return same
+      ? "Resend's test sender refused the recipient, although it is the account's own address."
+      : "The Resend account was opened with a different address from the one enquiries go to.";
+  }
+  return `Resend answered ${status}.`;
 }
 
 const NOT_SENT = "We couldn't send this from the website just now.";
@@ -110,7 +124,9 @@ export async function POST(request: Request) {
     return fail(503, "not_configured", NOT_SENT);
   }
 
-  const to = process.env.ENQUIRY_TO_EMAIL || (await getSiteSettings()).email;
+  // Lower case, because Resend's test sender compares it with the address the
+  // account was opened with.
+  const to = (process.env.ENQUIRY_TO_EMAIL || (await getSiteSettings()).email).trim().toLowerCase();
   const from = process.env.ENQUIRY_FROM_EMAIL || "Positive Print website <onboarding@resend.dev>";
   const logoName = logoFile?.name.replace(/[^\w.\- ]+/g, "_").slice(-100);
   const { subject, text } = formatEnquiry(enquiry, logoName);
@@ -140,7 +156,7 @@ export async function POST(request: Request) {
       // Status and Resend's own reason only: never the visitor's details.
       const reason = await res.json().then((b) => b?.message, () => undefined);
       console.error(`Enquiry not sent: Resend answered ${res.status}.`, reason ?? "");
-      return fail(502, "send_failed", NOT_SENT);
+      return fail(502, "send_failed", NOT_SENT, undefined, setupNote(res.status, reason, to));
     }
   } catch (err) {
     console.error("Enquiry not sent:", err instanceof Error ? err.name : "unknown error");

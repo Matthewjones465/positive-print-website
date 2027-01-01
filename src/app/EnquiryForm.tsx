@@ -26,6 +26,8 @@ export default function EnquiryForm({
   // Set when the site couldn't send: holds the full message, ready to go
   // another way, while everything typed stays in the form.
   const [unsent, setUnsent] = useState<Enquiry | null>(null);
+  // Only preview builds send this: why the email setup failed.
+  const [setupNote, setSetupNote] = useState<string | null>(null);
 
   function show(next: Problem) {
     setProblem(next);
@@ -47,6 +49,7 @@ export default function EnquiryForm({
       items,
     });
     setUnsent(null);
+    setSetupNote(null);
     if (!parsed.ok) return show(parsed);
 
     const logo = data.get("logo");
@@ -73,6 +76,7 @@ export default function EnquiryForm({
         show({ field: result.field ?? "logo", message: result.message });
       } else {
         setUnsent(parsed.enquiry);
+        setSetupNote(typeof result?.setupNote === "string" ? result.setupNote : null);
       }
     } catch {
       setUnsent(parsed.enquiry);
@@ -146,6 +150,7 @@ export default function EnquiryForm({
             <strong>We couldn&apos;t send this from the website just now.</strong> Nothing you typed is lost. Send
             it one of these ways, or try the button again.
           </p>
+          {setupNote && <p>Setup note, preview only: {setupNote}</p>}
           <div className="form-unsent-actions">
             <a
               className="btn-plain"
