@@ -62,13 +62,18 @@ export async function GET(request: Request) {
   }
 
   // Lowest and highest price we pay across the sizes and colours of a product.
-  const groups = new Map<string, { code: string; costs: number[]; missing: number }>();
+  const groups = new Map<string, { code: string; costs: number[]; missing: number; category: string }>();
   for (const p of products) {
     const name = String(pick(p, "productname") ?? "");
     const code = String(pick(p, "simplecode") ?? pick(p, "fullcode") ?? "");
     if (!name || !code) continue;
     const key = productKey(name);
-    const g = groups.get(key) ?? { code, costs: [], missing: 0 };
+    const g = groups.get(key) ?? {
+      code,
+      costs: [],
+      missing: 0,
+      category: String(pick(((pick(p, "categories") as Row[] | undefined) ?? [])[0] ?? {}, "name") ?? ""),
+    };
     const variants = (pick(p, "variants") as Row[] | undefined) ?? [];
     const codes = variants.length ? variants.map((v) => String(pick(v, "fullcode") ?? "")) : [String(pick(p, "fullcode") ?? "")];
     for (const c of codes) {
@@ -106,6 +111,34 @@ export async function GET(request: Request) {
     return lo === hi ? lo : `${lo}/${hi}`;
   };
   const names = query.get("set") === "rest";
+  if (query.get("find")) {
+    const words = (query.get("find") ?? "").split(";");
+    return text(
+      [...groups.keys()].filter((k) => !has.has(k) && words.some((w) => k.includes(w))).sort()
+        .map((k) => `${k}|${line(k)}`).join("\n")
+    );
+  }
+  if (query.get("set") === "summary") {
+    const by = new Map<string, number[]>();
+    for (const [k, g] of groups) {
+      if (has.has(k)) continue;
+      by.set(g.category, [...(by.get(g.category) ?? []), Math.max(...g.costs)]);
+    }
+    return text(
+      [...by].sort((a, b) => b[1].length - a[1].length).map(([c, v]) => {
+        v.sort((a, b) => a - b);
+        return `${c}|${v.length}|${v[0]}|${v[v.length >> 1]}|${v[v.length - 1]}`;
+      }).join("\n")
+    );
+  }
+  if (query.get("set") === "sample") {
+    const step = Number(query.get("step")) || 40;
+    return text(
+      [...groups].filter(([k]) => !has.has(k)).sort((a, b) => a[1].category.localeCompare(b[1].category))
+        .filter((_, i) => i % step === 0)
+        .map(([k, g]) => `${g.code}|${k}|${g.category}|${line(k)}`).join("\n")
+    );
+  }
   return text(
     order
       .slice(from, from + count)
