@@ -113,7 +113,7 @@ export default function CatalogueBrowser({ items }: { items: CatalogueItem[] }) 
               <span className="cat-card-code">{item.code}</span>
               <p className={`cat-price${item.price ? "" : " is-ask"}`}>
                 {priceText(item.price)}
-                {item.price && <small> each, excl. VAT</small>}
+                {item.price && <small> each, excl. VAT{item.price.min ? `, minimum ${item.price.min}` : ""}</small>}
               </p>
               {quoteCodes.has(item.code) ? (
                 <Link className="cat-add is-added" href="/quote">On your list. View it</Link>

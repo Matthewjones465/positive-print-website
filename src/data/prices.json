@@ -255,7 +255,10 @@
  "altitude transition sublimation ceramic coffee mug 325ml": 74.38,
  "altitude trident award": 619.98,
  "altitude trinity ball pen": 2.96,
- "altitude trovi wrist strap bottle opener": 31.6,
+ "altitude trovi wrist strap bottle opener": [
+  31.6,
+  100
+ ],
  "altitude tundra a5 hard cover notebook": [
   29.43,
   "from"
@@ -285,7 +288,10 @@
  "altitude writebright highlighter ball pen": 9.28,
  "altitude wunderkind wooden pencil": 2.23,
  "altitude yorkdale non woven shopper": 14.24,
- "altitude zava bottle opener lanyard": 40.28,
+ "altitude zava bottle opener lanyard": [
+  40.28,
+  100
+ ],
  "altitude zeta ball pen": 8.66,
  "avallon chef beanie": 61.91,
  "bailey floppy hat": 60.59,
@@ -294,9 +300,15 @@
  "brooklyn cap 5 panel": 28.97,
  "champion corporate pole flag 1800mm x 1200mm": 474.28,
  "champion fabric x banner 60cm x 160cm": 454.52,
- "champion large hand flag 900mm x 600mm": 131.73,
+ "champion large hand flag 900mm x 600mm": [
+  131.73,
+  4
+ ],
  "champion layflat pvc x banner 60cm x 160cm": 415.0,
- "champion small hand flag 300mm x 200mm": 31.6,
+ "champion small hand flag 300mm x 200mm": [
+  31.6,
+  20
+ ],
  "champion spandex stretch slip over tablecloth": 1185.73,
  "cincinnati cap 6 panel": [
   34.24,
@@ -309,10 +321,22 @@
   65.86,
   "from"
  ],
- "hoppla brutus polyester dog leash 1.8m long": 54.54,
- "hoppla dash neoprene arm pouch": 130.18,
- "hoppla mystique sanitary pouch": 21.06,
- "hoppla sipsey rpet felt coaster": 7.42,
+ "hoppla brutus polyester dog leash 1.8m long": [
+  54.54,
+  100
+ ],
+ "hoppla dash neoprene arm pouch": [
+  130.18,
+  100
+ ],
+ "hoppla mystique sanitary pouch": [
+  21.06,
+  100
+ ],
+ "hoppla sipsey rpet felt coaster": [
+  7.42,
+  100
+ ],
  "jozi cap 6 panel": 31.6,
  "kids basic pique golf shirt": [
   108.95,

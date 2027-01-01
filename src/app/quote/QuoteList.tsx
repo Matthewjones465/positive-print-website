@@ -12,7 +12,7 @@ function QuoteLinePrice({ price, qty }: { price: Price | null | undefined; qty: 
   if (!price) return <strong>Price on request</strong>;
   return (
     <strong>
-      {priceText(price)} each, excl. VAT
+      {priceText(price)} each, excl. VAT{price.min ? `, minimum ${price.min}` : ""}
       {qty && !price.from ? ` (${rand(price.each * qty)} for ${qty})` : ""}
     </strong>
   );
