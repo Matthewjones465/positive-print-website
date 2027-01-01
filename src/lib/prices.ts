@@ -14,10 +14,14 @@ export type Price = { each: number; from: boolean; min: number | null };
 const table = prices as unknown as Record<string, number | [number, string | number]>;
 
 // "Mens Caliber Golf Shirt - Navy" and "Mens Caliber Golf Shirt" are one
-// product. Only a colour after a spaced dash is dropped, never other words.
+// product. Only colours are ignored: "- Sample", "- Roof (Excludes Hardware)"
+// and the like are different products with their own price.
+const COLOUR =
+  /^(?:(?:camouflage|black|grey|navy|red|lime|orange|turquoise|green|yellow|cyan|khaki|stone|charcoal|natural|royal|blue|light|dark|solid|sky|new|white|aqua|brown|pink|purple|moss|peach|cream|maroon|ocean|gun|metal|olive|taped?)\s*)+$/i;
+
 export function productKey(name: string): string {
   return name
-    .replace(/\s+-\s+[^-]+$/, (tail) => (/\d/.test(tail) ? tail : ""))
+    .replace(/\s+-\s+([^-]+)$/, (tail, last: string) => (COLOUR.test(last.trim()) ? "" : tail))
     .toLowerCase()
     .replace(/&/g, " and ")
     .replace(/[^a-z0-9.]+/g, " ")
