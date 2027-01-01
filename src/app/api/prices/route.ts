@@ -47,7 +47,9 @@ export async function GET(request: Request) {
     part === "unused"
       ? unused.join("\n")
       : part === "priced"
-        ? priced.map(([k, g]) => `${g.code}|${k}|${g.n}`).join("\n")
+        ? pricedNames()
+            .map((k) => groups.get(k)?.code ?? "-")
+            .join(" ")
         : JSON.stringify({
             items: items.length,
             groups: groups.size,
