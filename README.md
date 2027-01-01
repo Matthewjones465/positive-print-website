@@ -11,8 +11,10 @@ and confirmed working — see `src/lib/amrod.ts`).
   Credentials never reach the browser.
 - `src/app/api/amrod/token` — visit this route after deploying to confirm the
   Amrod connection is working in production.
-- `src/app/api/amrod/products` — will return live product data once
-  `AMROD_PRODUCTS_URL` is set (see "What's still missing" below).
+- `src/app/api/amrod/products` — confirms the product feed answers and how many
+  products it holds. It never returns the feed itself, because it is public.
+- `src/app/api/enquiry` — emails enquiries and quote lists to the studio. Needs
+  `RESEND_API_KEY` (see DEPLOYMENT.md, section 6).
 
 ## Running it locally
 
