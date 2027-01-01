@@ -42,7 +42,8 @@ export async function GET(request: Request) {
       }
       return `${k} > ${best} ${score.toFixed(2)}`;
     });
-  const part = new URL(request.url).searchParams.get("part");
+  const query = new URL(request.url).searchParams;
+  const part = query.get("part");
   if (part === "tails") {
     const tails = new Map<string, number>();
     for (const i of items) {
@@ -58,6 +59,7 @@ export async function GET(request: Request) {
       ? unused.join("\n")
       : part === "priced"
         ? pricedNames()
+            .slice(Number(query.get("from")) || 0)
             .map((k) => groups.get(k)?.code ?? "-")
             .join(" ")
         : JSON.stringify({
